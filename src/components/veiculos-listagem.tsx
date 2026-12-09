@@ -1,3 +1,4 @@
+import { analisarPP, lerLinhasPP, type LinhaPP, type RelatorioPP } from "@/lib/patrimonio-placa";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -992,7 +993,8 @@ function ImportarDialog({
 }) {
   const qc = useQueryClient();
   const [processando, setProcessando] = useState(false);
-  const [modo, setModo] = useState<"substituir" | "adicionar" | "complementar">("adicionar");
+  const [modo, setModo] = useState<"substituir" | "adicionar" | "complementar" | "patrimonio">("adicionar");
+  const [relPP, setRelPP] = useState<RelatorioPP | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [previa, setPrevia] = useState<{
     updates: Map<string, Record<string, string>>;
@@ -1004,8 +1006,55 @@ function ImportarDialog({
     if (!open) {
       setPrevia(null);
       setResultado(null);
+      setRelPP(null);
     }
   }, [open]);
+
+  const importarPatrimonio = async (file: File) => {
+    setProcessando(true);
+    try {
+      const XLSX = await import("xlsx");
+      const buf = await file.arrayBuffer();
+      const csv = /\.csv$/i.test(file.name);
+      // raw no CSV: mantém tudo como texto (zeros à esquerda, sem virar número/data)
+      const wb = XLSX.read(buf, { type: "array", raw: csv, cellDates: false });
+      const sheet = wb.Sheets[wb.SheetNames[0]!]!;
+      const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: false, defval: "" });
+      const linhas = lerLinhasPP(rows);
+      if (linhas.length === 0) {
+        toast.error("A planilha está vazia. Use duas colunas: Placa e Patrimônio.");
+        return;
+      }
+      const { data: existentes, error } = await supabase.from("veiculos").select("id, placa, codigo");
+      if (error) throw error;
+      const rel = analisarPP(linhas, existentes ?? []);
+      const ok: typeof rel.sucesso = [];
+      for (const l of rel.sucesso) {
+        // só grava se o veículo continua sem patrimônio
+        const { data, error: upErr } = await supabase
+          .from("veiculos")
+          .update({ codigo: l.patrimonio })
+          .eq("id", l.veiculoId)
+          .or("codigo.is.null,codigo.eq.")
+          .select("id");
+        if (upErr) throw upErr;
+        if (data && data.length > 0) ok.push(l);
+        else rel.jaTemOutro.push({ ...l, atual: "alterado por outra pessoa durante a importação" });
+      }
+      rel.sucesso = ok;
+      if (ok.length > 0) {
+        void registrarAtividade("veiculos", "edicao", `Patrimônio preenchido pela placa em ${ok.length} veículo(s)`);
+      }
+      qc.invalidateQueries({ queryKey: ["veiculos"] });
+      setRelPP(rel);
+      toast.success(`${ok.length} patrimônio(s) preenchido(s).`);
+    } catch (e) {
+      toast.error(`Não foi possível importar: ${(e as Error).message}`);
+    } finally {
+      setProcessando(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  };
 
   const confirmarComplemento = async () => {
     if (!previa) return;
@@ -1254,7 +1303,23 @@ function ImportarDialog({
                 nenhum veículo novo é criado.
               </span>
             </button>
+            <button
+              type="button"
+              onClick={() => setModo("patrimonio")}
+              className={cn(
+                "w-full text-left rounded-md border p-3 text-sm transition-colors",
+                modo === "patrimonio" ? "border-primary bg-accent" : "hover:bg-accent/50",
+              )}
+            >
+              <span className="font-medium">4. Preencher Patrimônio pela Placa</span>
+              <span className="block text-muted-foreground mt-1">
+                Planilha com 2 colunas: Placa e Patrimônio (com ou sem cabeçalho). Preenche só o
+                Patrimônio de veículos que ainda não têm. Nada mais é alterado e, em caso de dúvida,
+                o veículo fica como está e aparece no relatório.
+              </span>
+            </button>
           </div>
+          {relPP && <RelatorioPatrimonio rel={relPP} />}
           {previa && (
             <div className="rounded-md border p-3 text-sm space-y-2 bg-muted/40">
               <p className="font-medium">Resumo antes de confirmar</p>
@@ -1302,7 +1367,7 @@ function ImportarDialog({
             className="hidden"
             onChange={(e) => {
               const f = e.target.files?.[0];
-              if (f) importar(f);
+              if (f) (modo === "patrimonio" ? importarPatrimonio(f) : importar(f));
             }}
           />
           <Button
@@ -1312,6 +1377,7 @@ function ImportarDialog({
             onClick={() => {
               setPrevia(null);
               setResultado(null);
+              setRelPP(null);
               if (
                 modo === "substituir" &&
                 !confirm("Isso apaga todos os veículos já cadastrados. Deseja continuar?")
@@ -1327,11 +1393,56 @@ function ImportarDialog({
                 ? "Escolher planilha e substituir tudo"
                 : modo === "complementar"
                   ? "Escolher planilha e ver resumo"
+                  : modo === "patrimonio"
+                  ? "Escolher planilha e preencher Patrimônio"
                   : "Escolher planilha e adicionar"}
           </Button>
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function RelatorioPatrimonio({ rel }: { rel: RelatorioPP }) {
+  const cats: { titulo: string; itens: (LinhaPP & { atual?: string })[] }[] = [
+    { titulo: "1. Preenchidos com sucesso", itens: rel.sucesso },
+    { titulo: "2. Placa não encontrada no sistema", itens: rel.naoEncontrada },
+    { titulo: "3. Placa repetida na planilha", itens: rel.placaRepetida },
+    { titulo: "4. Patrimônio repetido ou já usado por outro veículo", itens: rel.patrimonioRepetido },
+    { titulo: "5. Veículo já tem outro Patrimônio (não alterado)", itens: rel.jaTemOutro },
+    { titulo: "6. Veículo já tem esse Patrimônio (sem alteração)", itens: rel.jaTemEsse },
+    { titulo: "7. Linhas com problema", itens: rel.problema },
+  ];
+  return (
+    <div className="rounded-md border p-3 text-sm space-y-3 max-h-[50vh] overflow-auto">
+      <p className="font-medium">Relatório de conferência</p>
+      <ul className="space-y-0.5">
+        {cats.map((c) => (
+          <li key={c.titulo} className="flex justify-between gap-2">
+            <span>{c.titulo}</span>
+            <strong>{c.itens.length}</strong>
+          </li>
+        ))}
+      </ul>
+      {cats.map((c) => (
+        <div key={c.titulo} className="space-y-1 border-t pt-2">
+          <p className="font-medium">{c.titulo}</p>
+          {c.itens.length === 0 ? (
+            <p className="text-muted-foreground">nenhum</p>
+          ) : (
+            <ul className="text-xs text-muted-foreground list-disc pl-4 space-y-0.5">
+              {c.itens.map((i) => (
+                <li key={`${c.titulo}-${i.linha}`}>
+                  Linha {i.linha}: Placa {i.placa || "(vazia)"} — Patrimônio {i.patrimonio || "(vazio)"}
+                  {i.atual ? ` (atual: ${i.atual})` : ""}
+                  {i.motivo ? ` — ${i.motivo}` : ""}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ))}
+    </div>
   );
 }
 
