@@ -23,6 +23,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           decidido_em?: string | null
@@ -51,6 +52,7 @@ export type Database = {
           user_id: string | null
           usuario_email: string | null
         }
+        ComputedFields: never
         Insert: {
           acao: string
           area: string
@@ -83,6 +85,7 @@ export type Database = {
           valor: number
           veiculo_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           data?: string
@@ -125,6 +128,7 @@ export type Database = {
           veiculo_id: string
           vencimento: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -161,6 +165,7 @@ export type Database = {
           nome: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cor?: string
           created_at?: string
@@ -187,6 +192,7 @@ export type Database = {
           titulo: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           concluido?: boolean
           created_at?: string
@@ -221,6 +227,7 @@ export type Database = {
           valor: number | null
           veiculo_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           custo_id?: string | null
@@ -274,6 +281,7 @@ export type Database = {
           nome: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cnh_path?: string | null
           contato?: string | null
@@ -301,6 +309,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -321,6 +330,7 @@ export type Database = {
           etiqueta_id: string
           veiculo_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           etiqueta_id: string
@@ -369,6 +379,7 @@ export type Database = {
           tipo: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           codigo?: string | null
           cor?: string | null
