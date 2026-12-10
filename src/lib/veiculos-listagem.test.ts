@@ -1,6 +1,6 @@
 import { describe, test } from "node:test";
 import { strict as assert } from "node:assert";
-import { filtrarVeiculos, pertenceAba } from "./veiculos-listagem";
+import { filtrarVeiculos, pertenceAba, veiculoCorrespondeBusca } from "./veiculos-listagem";
 import type { StatusVeiculo } from "./frota";
 
 const veiculos = [
@@ -49,4 +49,14 @@ describe("Separação dos veículos por aba", () => {
     assert.deepEqual(filtrarVeiculos(vs, { ...filtros, tipo: "sem" }, []).map((v) => v.id), ["s"]);
     assert.equal(filtrarVeiculos(vs, { ...filtros, tipo: "todos" }, []).length, 2);
   });
+});
+
+describe("Busca de veículos", () => {
+  const v = { codigo: "000123", placa: "ABC-1D23", marca_modelo: "Fiat Strada", departamento: "Secretaria de Saúde", observacao: "Pneu novo" };
+  test("parte do texto", () => assert.ok(veiculoCorrespondeBusca(v, "123")));
+  test("sem acento e maiúsculas", () => assert.ok(veiculoCorrespondeBusca(v, "SAUDE")));
+  test("placa sem hífen", () => assert.ok(veiculoCorrespondeBusca(v, "abc1d23")));
+  test("várias palavras em campos diferentes", () => assert.ok(veiculoCorrespondeBusca(v, "fiat saude")));
+  test("todas as palavras são exigidas", () => assert.ok(!veiculoCorrespondeBusca(v, "fiat educacao")));
+  test("observação é pesquisada", () => assert.ok(veiculoCorrespondeBusca(v, "pneu")));
 });

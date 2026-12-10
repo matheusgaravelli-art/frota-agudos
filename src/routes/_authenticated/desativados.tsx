@@ -1,7 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { zodValidator, fallback } from "@tanstack/zod-adapter";
+import { z } from "zod";
 import { VeiculosListagem } from "@/components/veiculos-listagem";
 
+const schema = z.object({ abrir: fallback(z.string(), "").default("") });
+
 export const Route = createFileRoute("/_authenticated/desativados")({
+  validateSearch: zodValidator(schema),
   component: DesativadosPage,
   head: () => ({
     meta: [
@@ -16,5 +21,6 @@ export const Route = createFileRoute("/_authenticated/desativados")({
 });
 
 function DesativadosPage() {
-  return <VeiculosListagem aba="desativados" />;
+  const search = Route.useSearch();
+  return <VeiculosListagem key={search.abrir} aba="desativados" inicial={search} />;
 }

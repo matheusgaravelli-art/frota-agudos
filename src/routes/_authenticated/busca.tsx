@@ -6,8 +6,12 @@ import {
   listVeiculos,
   statusVeiculoLabel,
   type StatusVeiculo,
-  veiculoLabel,
+  statusVeiculoTone,
+  veiculoTitulo,
+  SEM_DEPARTAMENTO_LABEL,
 } from "@/lib/frota";
+import { veiculoCorrespondeBusca } from "@/lib/veiculos-listagem";
+import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Search, Truck } from "lucide-react";
 
@@ -33,13 +37,7 @@ function BuscaPage() {
   const veiculos = useQuery({ queryKey: ["veiculos"], queryFn: listVeiculos });
   const veicMatch = useMemo(() => {
     if (!term) return [];
-    return (veiculos.data ?? []).filter(
-      (v) =>
-        (v.nome ?? "").toLowerCase().includes(term) ||
-        (v.codigo ?? "").toLowerCase().includes(term) ||
-        (v.placa ?? "").toLowerCase().includes(term) ||
-        (v.marca_modelo ?? "").toLowerCase().includes(term),
-    );
+    return (veiculos.data ?? []).filter((v) => veiculoCorrespondeBusca(v, term));
   }, [veiculos.data, term]);
 
   const total = veicMatch.length;
@@ -56,7 +54,7 @@ function BuscaPage() {
       </div>
 
       {term && total === 0 && (
-        <Card><CardContent className="py-12 text-center text-muted-foreground">Nada encontrado.</CardContent></Card>
+        <Card><CardContent className="py-12 text-center text-muted-foreground">Nenhum veículo encontrado</CardContent></Card>
       )}
 
       {veicMatch.length > 0 && (
@@ -64,12 +62,22 @@ function BuscaPage() {
           <CardHeader className="pb-3"><CardTitle className="text-base flex items-center gap-2"><Truck className="h-4 w-4" /> Veículos ({veicMatch.length})</CardTitle></CardHeader>
           <CardContent className="divide-y">
             {veicMatch.map((v) => (
-              <Link key={v.id} to="/veiculos" className="flex items-center justify-between py-2.5 hover:bg-muted/50 rounded-md px-2 -mx-2">
+              <Link
+                key={v.id}
+                {...(v.status === "desativado"
+                  ? { to: "/desativados" as const, search: { abrir: v.id } }
+                  : { to: "/veiculos" as const, search: { abrir: v.id } })}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2.5 hover:bg-muted/50 rounded-md px-2 -mx-2 cursor-pointer"
+              >
                 <div className="min-w-0">
-                  <div className="font-medium truncate">{veiculoLabel(v)} <span className="font-mono text-xs text-muted-foreground">{v.placa}</span></div>
-                  <div className="text-xs text-muted-foreground truncate">{v.marca_modelo ?? "—"}</div>
+                  <div className="font-medium truncate">{veiculoTitulo(v)}</div>
+                  <div className="text-xs text-muted-foreground truncate">
+                    Placa: <span className="font-mono">{v.placa || "—"}</span> · Patrimônio: <span className="font-mono">{v.codigo || "—"}</span> · {v.departamento?.trim() || SEM_DEPARTAMENTO_LABEL}
+                  </div>
                 </div>
-                <span className="text-xs text-muted-foreground shrink-0">{statusVeiculoLabel[(v.status ?? "ativo") as StatusVeiculo]}</span>
+                <span className={cn("text-xs border rounded-full px-2 py-0.5 shrink-0", statusVeiculoTone[(v.status ?? "ativo") as StatusVeiculo])}>
+                  {statusVeiculoLabel[(v.status ?? "ativo") as StatusVeiculo]}
+                </span>
               </Link>
             ))}
           </CardContent>

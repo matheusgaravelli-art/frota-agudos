@@ -280,7 +280,7 @@ export function VeiculosListagem({ aba = "veiculos", inicial }: { aba?: AbaVeicu
           <CardContent className="py-12 text-center text-muted-foreground">
             {veiculosDaAba.length === 0
               ? (desativados ? "Nenhum veículo desativado." : "Nenhum veículo cadastrado ainda.")
-              : "Nenhum resultado para essa busca."}
+              : "Nenhum veículo encontrado"}
           </CardContent>
         </Card>
       ) : (
