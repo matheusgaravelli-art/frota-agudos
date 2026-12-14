@@ -1,7 +1,7 @@
 import { describe, test } from "node:test";
 import { strict as assert } from "node:assert";
 import { filtrarVeiculos, pertenceAba, veiculoCorrespondeBusca } from "./veiculos-listagem";
-import type { StatusVeiculo } from "./frota";
+import { veiculoTitulo, type StatusVeiculo } from "./frota";
 
 const veiculos = [
   { id: "a", status: "ativo" as StatusVeiculo, departamento: "Saúde", placa: "AAA1234" },
@@ -59,4 +59,12 @@ describe("Busca de veículos", () => {
   test("várias palavras em campos diferentes", () => assert.ok(veiculoCorrespondeBusca(v, "fiat saude")));
   test("todas as palavras são exigidas", () => assert.ok(!veiculoCorrespondeBusca(v, "fiat educacao")));
   test("observação é pesquisada", () => assert.ok(veiculoCorrespondeBusca(v, "pneu")));
+});
+
+describe("título do card (só exibição)", () => {
+  test("usa Marca/Modelo, depois Placa, depois 'Sem identificação' — nunca o Patrimônio", () => {
+    assert.equal(veiculoTitulo({ marca_modelo: "Trator", codigo: "123", placa: "ABC1D23" }), "Trator");
+    assert.equal(veiculoTitulo({ marca_modelo: "", codigo: "123", placa: "ABC1D23" }), "ABC1D23");
+    assert.equal(veiculoTitulo({ marca_modelo: null, codigo: "123", nome: "x", placa: "" }), "Sem identificação");
+  });
 });

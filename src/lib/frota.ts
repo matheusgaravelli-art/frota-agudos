@@ -66,10 +66,10 @@ export function departamentoLivre(v?: { departamento?: string | null } | null) {
 }
 
 export function veiculoLabel(v: { codigo?: string | null; nome?: string | null; placa?: string }) {
-  return v.codigo || v.nome || v.placa || "Veículo";
+  return v.placa?.trim() || "Sem identificação";
 }
 
-/** Título do card: Marca/Modelo (cai para ID ou placa quando não informado). */
+/** Só exibição: Marca/Modelo; se vazio, Placa; se também vazia, "Sem identificação". Nunca gravar. */
 export function veiculoTitulo(v: {
   marca_modelo?: string | null;
   codigo?: string | null;

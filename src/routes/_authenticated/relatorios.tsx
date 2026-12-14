@@ -303,7 +303,7 @@ function RelatoriosPage() {
         veiculosFiltrados.map((v) => [
           v.departamento || "Sem departamento", veiculoTitulo(v), v.placa || "—",
           v.tipo || "—", v.cor || "—", statusVeiculoLabel[v.status ?? "ativo"],
-          v.codigo || v.nome || "—",
+          v.codigo || "—",
         ]),
         { styles: { overflow: "linebreak", fontSize: 8 }, bodyStyles: { fontSize: 8, cellPadding: 2 } },
       );
@@ -429,7 +429,7 @@ function RelatoriosPage() {
           tipo: v.tipo || "—",
           cor: v.cor || "—",
           status: statusVeiculoLabel[(v.status ?? "ativo") as StatusVeiculo],
-          codigo: v.codigo || v.nome || "—",
+          codigo: v.codigo || "—",
         });
       });
       wsV.autoFilter = { from: "A1", to: "G1" };

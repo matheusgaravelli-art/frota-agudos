@@ -476,7 +476,7 @@ function VeiculoCard({
                 </div>
               )}
               <div className="text-xs text-muted-foreground pt-1">
-                Patrimônio: {v.codigo || v.nome || "—"}
+                Patrimônio: {v.codigo?.trim() || "—"}
               </div>
             </div>
 
@@ -722,7 +722,7 @@ function VeiculoDialog({
       );
       if (repetida) {
         toast.error("Placa já cadastrada no sistema", {
-          description: `A placa ${placa} pertence ao veículo ${veiculoTitulo(repetida)} (Patrimônio ${repetida.codigo || repetida.nome || "—"}). Corrija a placa para continuar.`,
+          description: `A placa ${placa} pertence ao veículo ${veiculoTitulo(repetida)} (Patrimônio ${repetida.codigo || "—"}). Corrija a placa para continuar.`,
         });
         return;
       }
@@ -753,7 +753,7 @@ function VeiculoDialog({
                 id="codigo"
                 name="codigo"
                 className="h-11"
-                defaultValue={editing?.codigo ?? editing?.nome ?? ""}
+                defaultValue={editing?.codigo ?? ""}
               />
             </div>
             <div className="space-y-2">
@@ -1104,12 +1104,12 @@ function ImportarDialog({
 
       const registros = rows
         .map((r) => {
-          const codigo = pick(r, ["patrimonio", "idveiculo", "id", "codigo", "veiculo"]);
+          const codigo = pick(r, ["patrimonio", "idveiculo", "id", "codigo"]);
           const placa = pick(r, ["placa"]).toUpperCase();
           const statusTxt = pick(r, ["status"]).toLowerCase();
           return {
             codigo: codigo || null,
-            nome: codigo || null,
+            nome: null,
             tipo: normalizarTipo(pick(r, ["tipo"])),
             cor: pick(r, ["cor"]) || null,
             marca_modelo: pick(r, ["marcamodelo", "marca", "modelo"]) || null,
@@ -1142,7 +1142,7 @@ function ImportarDialog({
         const updates = new Map<string, Record<string, string>>();
         const naoEncontrados: string[] = [];
         rows.forEach((r, idx) => {
-          const codigo = pick(r, ["patrimonio", "idveiculo", "id", "codigo", "veiculo"]);
+          const codigo = pick(r, ["patrimonio", "idveiculo", "id", "codigo"]);
           const placa = pick(r, ["placa"]).toUpperCase();
           if (!codigo && !placa) return;
           const id = placa ? porPlaca.get(placa) : porCodigo.get(codigo.toUpperCase());
