@@ -1,6 +1,6 @@
 import { describe, test } from "node:test";
 import { strict as assert } from "node:assert";
-import { filtrarVeiculos, pertenceAba, veiculoCorrespondeBusca } from "./veiculos-listagem";
+import { correspondeEtiquetas, filtrarVeiculos, pertenceAba, veiculoCorrespondeBusca } from "./veiculos-listagem";
 import { veiculoTitulo, type StatusVeiculo } from "./frota";
 
 const veiculos = [
@@ -67,4 +67,15 @@ describe("título do card (só exibição)", () => {
     assert.equal(veiculoTitulo({ marca_modelo: "", codigo: "123", placa: "ABC1D23" }), "ABC1D23");
     assert.equal(veiculoTitulo({ marca_modelo: null, codigo: "123", nome: "x", placa: "" }), "Sem identificação");
   });
+});
+
+describe("filtro de etiquetas", () => {
+  const vin = [{ veiculo_id: "a", etiqueta_id: "azul" }, { veiculo_id: "b", etiqueta_id: "verde" }];
+  const ids = ["a", "b", "c"]; // c não tem etiqueta
+  const r = (f: Parameters<typeof correspondeEtiquetas>[1]) => ids.filter((id) => correspondeEtiquetas(id, f, vin));
+  test("Com: pelo menos uma das marcadas", () => assert.deepEqual(r({ selecionadas: ["azul", "verde"], semEtiqueta: false, modo: "com" }), ["a", "b"]));
+  test("Sem: esconde as marcadas (Azul no modo Sem mostra todos menos os Azuis)", () => assert.deepEqual(r({ selecionadas: ["azul"], semEtiqueta: false, modo: "sem" }), ["b", "c"]));
+  test("Sem etiqueta sozinha mostra só os sem etiqueta", () => assert.deepEqual(r({ selecionadas: [], semEtiqueta: true, modo: "com" }), ["c"]));
+  test("Sem etiqueta + Azul no modo Com soma os dois", () => assert.deepEqual(r({ selecionadas: ["azul"], semEtiqueta: true, modo: "com" }), ["a", "c"]));
+  test("nada marcado não filtra", () => assert.deepEqual(r({ selecionadas: [], semEtiqueta: false, modo: "sem" }), ids));
 });

@@ -43,13 +43,28 @@ export function veiculoCorrespondeBusca(v: Omit<Registro, "id" | "status">, busc
   });
 }
 
+export type FiltroEtiquetas = { selecionadas: string[]; semEtiqueta: boolean; modo: "com" | "sem" };
+
+/** "Com": tem alguma etiqueta marcada (ou nenhuma, se "Sem etiqueta" marcada). "Sem": o contrário. */
+export function correspondeEtiquetas(
+  veiculoId: string,
+  f: FiltroEtiquetas | undefined,
+  vinculos: { veiculo_id: string; etiqueta_id: string }[],
+) {
+  if (!f || (!f.selecionadas.length && !f.semEtiqueta)) return true;
+  const minhas = vinculos.filter((x) => x.veiculo_id === veiculoId).map((x) => x.etiqueta_id);
+  const bate = (f.semEtiqueta && minhas.length === 0) || f.selecionadas.some((id) => minhas.includes(id));
+  return f.modo === "com" ? bate : !bate;
+}
+
 export function filtrarVeiculos<T extends Registro>(
   veiculos: T[],
   filtros: {
     aba: AbaVeiculos;
     status: "todos" | StatusVeiculo;
     departamento: string;
-    etiqueta: string;
+    etiqueta?: string;
+    etiquetas?: FiltroEtiquetas;
     busca: string;
     tipo?: string;
   },
@@ -64,7 +79,8 @@ export function filtrarVeiculos<T extends Registro>(
     const tipo = (v.tipo || "").trim();
     if (filtros.tipo === SEM_TIPO && tipo) return false;
     if (filtros.tipo && filtros.tipo !== "todos" && filtros.tipo !== SEM_TIPO && tipo !== filtros.tipo) return false;
-    if (filtros.etiqueta !== "todos" && !vinculos.some((x) => x.veiculo_id === v.id && x.etiqueta_id === filtros.etiqueta)) return false;
+    if (!correspondeEtiquetas(v.id, filtros.etiquetas, vinculos)) return false;
+    if (filtros.etiqueta && filtros.etiqueta !== "todos" && !vinculos.some((x) => x.veiculo_id === v.id && x.etiqueta_id === filtros.etiqueta)) return false;
     return veiculoCorrespondeBusca(v, filtros.busca);
   }));
 }

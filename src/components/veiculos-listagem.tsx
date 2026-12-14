@@ -32,6 +32,7 @@ import {
 } from "@/lib/veiculo-fotos";
 import { AnexoViewer, type AnexoAberto } from "@/components/anexo-viewer";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -67,7 +68,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { filtrarVeiculos, pertenceAba, type AbaVeiculos } from "@/lib/veiculos-listagem";
+import { filtrarVeiculos, pertenceAba, type AbaVeiculos, type FiltroEtiquetas } from "@/lib/veiculos-listagem";
 import { normalizarTipo, SEM_TIPO, SEM_TIPO_LABEL, TIPOS_VEICULO } from "@/lib/tipos-veiculo";
 
 const STATUS_MAP: Record<string, StatusVeiculo> = {
@@ -113,7 +114,14 @@ export function VeiculosListagem({ aba = "veiculos", inicial }: { aba?: AbaVeicu
   const [pendencia, setPendencia] = useState<Pendencia | null>(
     inicial?.pendencia && inicial.pendencia in pendenciaLabel ? (inicial.pendencia as Pendencia) : null,
   );
-  const [filtroEtiqueta, setFiltroEtiqueta] = useState<string>("todos");
+  const [filtroEtq, setFiltroEtq] = useState<FiltroEtiquetas>({ selecionadas: [], semEtiqueta: false, modo: "com" });
+  const alternarEtq = (id: string) =>
+    setFiltroEtq((f) => ({
+      ...f,
+      selecionadas: f.selecionadas.includes(id) ? f.selecionadas.filter((x) => x !== id) : [...f.selecionadas, id],
+    }));
+  const limparEtq = () => setFiltroEtq({ selecionadas: [], semEtiqueta: false, modo: "com" });
+  const qtdEtq = filtroEtq.selecionadas.length + (filtroEtq.semEtiqueta ? 1 : 0);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [editing, setEditing] = useState<Veiculo | null>(null);
@@ -123,7 +131,7 @@ export function VeiculosListagem({ aba = "veiculos", inicial }: { aba?: AbaVeicu
   const veiculosDaAba = veiculos.filter((v) => pertenceAba(v.status, aba));
   const filtered = filtrarVeiculos(veiculos, {
     aba, status: desativados ? "todos" : filtroStatus,
-    departamento: filtroDep, etiqueta: filtroEtiqueta, busca, tipo: filtroTipo,
+    departamento: filtroDep, etiquetas: filtroEtq, busca, tipo: filtroTipo,
   }, vinculos).filter((v) => !pendencia || temPendencia(v, pendencia));
   const abrirFeito = useRef(false);
   useEffect(() => {
@@ -255,23 +263,90 @@ export function VeiculosListagem({ aba = "veiculos", inicial }: { aba?: AbaVeicu
             {TIPOS_VEICULO.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Select value={filtroEtiqueta} onValueChange={setFiltroEtiqueta}>
-          <SelectTrigger className="h-11 w-full sm:w-[190px]">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="todos">Todas as etiquetas</SelectItem>
-            {etiquetas.map((e) => (
-              <SelectItem key={e.id} value={e.id}>
-                <span className="flex items-center gap-2">
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="outline" className="h-11 w-full sm:w-[190px] justify-between font-normal">
+              <span className="truncate">
+                {qtdEtq === 0
+                  ? "Todas as etiquetas"
+                  : `${filtroEtq.modo === "com" ? "Com" : "Sem"}: ${qtdEtq} etiqueta${qtdEtq > 1 ? "s" : ""}`}
+              </span>
+              <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-72 p-3" align="start">
+            <div className="grid grid-cols-2 gap-1 rounded-md bg-muted p-1 mb-3" role="group" aria-label="Modo do filtro de etiquetas">
+              {(["com", "sem"] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  aria-pressed={filtroEtq.modo === m}
+                  onClick={() => setFiltroEtq((f) => ({ ...f, modo: m }))}
+                  className={cn(
+                    "h-9 rounded text-sm cursor-pointer",
+                    filtroEtq.modo === m ? "bg-background shadow-sm font-medium" : "text-muted-foreground",
+                  )}
+                >
+                  {m === "com" ? "Com" : "Sem"}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground mb-2">
+              {filtroEtq.modo === "com"
+                ? "Mostra veículos com pelo menos uma das marcadas."
+                : "Esconde veículos com qualquer uma das marcadas."}
+            </p>
+            <div className="max-h-64 overflow-y-auto space-y-1">
+              <label className="flex items-center gap-2 rounded px-2 py-2 hover:bg-accent cursor-pointer text-sm">
+                <Checkbox
+                  checked={filtroEtq.semEtiqueta}
+                  onCheckedChange={(c) => setFiltroEtq((f) => ({ ...f, semEtiqueta: c === true }))}
+                />
+                Sem etiqueta
+              </label>
+              {etiquetas.map((e) => (
+                <label key={e.id} className="flex items-center gap-2 rounded px-2 py-2 hover:bg-accent cursor-pointer text-sm">
+                  <Checkbox checked={filtroEtq.selecionadas.includes(e.id)} onCheckedChange={() => alternarEtq(e.id)} />
                   <span className="h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: e.cor }} />
-                  {e.nome}
-                </span>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+                  <span className="truncate">{e.nome}</span>
+                </label>
+              ))}
+            </div>
+            {qtdEtq > 0 && (
+              <Button variant="ghost" size="sm" className="w-full mt-2" onClick={limparEtq}>
+                Limpar filtro de etiquetas
+              </Button>
+            )}
+          </PopoverContent>
+        </Popover>
       </div>
+      {qtdEtq > 0 && (
+        <div className="flex flex-wrap items-center gap-2 -mt-2">
+          <span className="text-sm text-muted-foreground">
+            {filtroEtq.modo === "com" ? "Com etiqueta:" : "Sem etiqueta:"}
+          </span>
+          {filtroEtq.semEtiqueta && (
+            <Badge variant="outline" className="gap-1 pr-1">
+              Sem etiqueta
+              <button type="button" aria-label="Desmarcar Sem etiqueta" className="cursor-pointer rounded p-0.5 hover:bg-accent"
+                onClick={() => setFiltroEtq((f) => ({ ...f, semEtiqueta: false }))}>
+                <X className="h-3 w-3" />
+              </button>
+            </Badge>
+          )}
+          {etiquetas.filter((e) => filtroEtq.selecionadas.includes(e.id)).map((e) => (
+            <Badge key={e.id} variant="outline" className="gap-1 pr-1">
+              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: e.cor }} />
+              {e.nome}
+              <button type="button" aria-label={`Desmarcar ${e.nome}`} className="cursor-pointer rounded p-0.5 hover:bg-accent"
+                onClick={() => alternarEtq(e.id)}>
+                <X className="h-3 w-3" />
+              </button>
+            </Badge>
+          ))}
+          <Button variant="link" size="sm" className="h-auto p-0" onClick={limparEtq}>Limpar</Button>
+        </div>
+      )}
 
       {isLoading ? (
         <p className="text-muted-foreground text-sm">Carregando...</p>
