@@ -78,4 +78,20 @@ describe("filtro de etiquetas", () => {
   test("Sem etiqueta sozinha mostra só os sem etiqueta", () => assert.deepEqual(r({ selecionadas: [], semEtiqueta: true, modo: "com" }), ["c"]));
   test("Sem etiqueta + Azul no modo Com soma os dois", () => assert.deepEqual(r({ selecionadas: ["azul"], semEtiqueta: true, modo: "com" }), ["a", "c"]));
   test("nada marcado não filtra", () => assert.deepEqual(r({ selecionadas: [], semEtiqueta: false, modo: "sem" }), ids));
+  test("etiquetas combinam com status, departamento, tipo e busca nas duas abas e no contador", () => {
+    const registros = [
+      { id: "a", status: "ativo" as const, departamento: "Saúde", tipo: "Carro", marca_modelo: "Fiat" },
+      { id: "b", status: "manutencao" as const, departamento: "Saúde", tipo: "Carro", marca_modelo: "Fiat" },
+      { id: "c", status: "ativo" as const, departamento: "Educação", tipo: "Carro", marca_modelo: "Fiat" },
+      { id: "d", status: "desativado" as const, departamento: "Saúde", tipo: "Carro", marca_modelo: "Fiat" },
+    ];
+    const links = [...vin, { veiculo_id: "d", etiqueta_id: "azul" }];
+    const base = { ...filtros, status: "ativo" as const, departamento: "Saúde", tipo: "Carro", busca: "fiat", etiquetas: { selecionadas: ["azul"], semEtiqueta: true, modo: "com" as const } };
+    const ativos = filtrarVeiculos(registros, base, links);
+    assert.deepEqual(ativos.map((v) => v.id), ["a"]);
+    assert.equal(ativos.length, 1);
+    const inativos = filtrarVeiculos(registros, { ...base, aba: "desativados", status: "todos" }, links);
+    assert.deepEqual(inativos.map((v) => v.id), ["d"]);
+    assert.equal(inativos.length, 1);
+  });
 });

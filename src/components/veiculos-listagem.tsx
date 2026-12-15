@@ -32,6 +32,7 @@ import {
 } from "@/lib/veiculo-fotos";
 import { AnexoViewer, type AnexoAberto } from "@/components/anexo-viewer";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
